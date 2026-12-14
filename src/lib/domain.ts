@@ -113,6 +113,14 @@ export type ConfidenceBand = "strong" | "likely" | "uncertain";
 export type ReviewState = "unreviewed" | "confirmed_impact" | "dismissed" | "needs_information";
 export type AiStatus = "ok" | "unavailable" | "disabled" | "not_run";
 
+export type ReviewHistoryEntry = {
+  state: Exclude<ReviewState, "unreviewed">;
+  reason: string;
+  reviewer: string;
+  at: string;
+  revision: number;
+};
+
 export type ComparisonChange = {
   id: string;
   runId: string;
@@ -144,6 +152,11 @@ export type ComparisonAlert = {
   score: number;
   reasons: string[];
   reviewState: ReviewState;
+  reviewRevision: number;
+  reviewReason?: string;
+  reviewer?: string;
+  decidedAt?: string;
+  history: ReviewHistoryEntry[];
   aiStatus: AiStatus;
   aiSummary?: string;
 };
@@ -505,6 +518,8 @@ export function createComparisonFixtures(
       score: 0.92,
       reasons: ["The passage contains the changed deadline.", "Material is in the selected collection."],
       reviewState: "unreviewed",
+      reviewRevision: 0,
+      history: [],
       aiStatus: "ok",
       aiSummary: "The flyer repeats the earlier registration deadline and may need review.",
     },
@@ -522,6 +537,8 @@ export function createComparisonFixtures(
       score: 0.78,
       reasons: ["The material is adjacent to the affected registration guidance."],
       reviewState: "unreviewed",
+      reviewRevision: 0,
+      history: [],
       aiStatus: "unavailable",
     },
     {
@@ -538,6 +555,8 @@ export function createComparisonFixtures(
       score: 0.54,
       reasons: ["The passage shares the accreditation procedure wording.", "Ranking aid only; human review is required."],
       reviewState: "unreviewed",
+      reviewRevision: 0,
+      history: [],
       aiStatus: "disabled",
     },
   ];

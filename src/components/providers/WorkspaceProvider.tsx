@@ -21,6 +21,7 @@ import {
   type SourceDocument,
   type WorkspaceData,
 } from "@/lib/domain";
+import { applyDecision, type DecisionResult, type DecisionState } from "@/lib/reviews";
 import type {
   CollectionInput,
   MaterialInput,
@@ -41,6 +42,7 @@ type WorkspaceContextValue = WorkspaceData & {
     snapshot: CollectionSnapshotItem[];
   }) => string;
   updateVersion: (versionId: string, patch: Partial<DocumentVersion>) => void;
+  submitDecision: (alertId: string, state: DecisionState, reason: string, expectedRevision: number) => DecisionResult;
   resetDemo: () => void;
 };
 
@@ -188,6 +190,19 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     }));
   }, []);
 
+  const submitDecision = useCallback((alertId: string, state: DecisionState, reason: string, expectedRevision: number): DecisionResult => {
+    let result: DecisionResult = { ok: false, code: "INVALID_REASON" };
+    setData((current) => {
+      const alert = current.alerts.find((candidate) => candidate.id === alertId);
+      if (!alert) return current;
+      const decision = applyDecision(alert, state, reason, expectedRevision, current.currentUser.name, new Date().toISOString());
+      result = decision;
+      if (!decision.ok) return current;
+      return { ...current, alerts: current.alerts.map((candidate) => candidate.id === alertId ? decision.alert : candidate) };
+    });
+    return result;
+  }, []);
+
   const resetDemo = useCallback(() => {
     setData(createDemoWorkspace());
   }, []);
@@ -200,8 +215,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     addVersion,
     createRun,
     updateVersion,
+    submitDecision,
     resetDemo,
-  }), [data, createSource, createCollection, createMaterial, addVersion, createRun, updateVersion, resetDemo]);
+  }), [data, createSource, createCollection, createMaterial, addVersion, createRun, updateVersion, submitDecision, resetDemo]);
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
 }
