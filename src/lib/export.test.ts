@@ -17,6 +17,12 @@ describe("evidence pack export", () => {
     expect(renderHtml(pack)).toContain(pack.coverage_statement);
   });
 
+  it("verifies every seeded alert before exporting the complete demo run", () => {
+    const pack = buildEvidencePack(createDemoWorkspace(), "run-demo-complete");
+    expect(pack.alerts).toHaveLength(3);
+    expect(pack.alerts.every((alert) => alert.old_wording.text.length > 0)).toBe(true);
+  });
+
   it("fails closed when an evidence range is tampered", () => {
     const demo = createDemoWorkspace();
     demo.changes[0].oldHighlights[0].end = 9999;
