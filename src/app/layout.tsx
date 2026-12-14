@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { WorkspaceProvider } from "@/components/providers/WorkspaceProvider";
 
 export const metadata: Metadata = {
   title: "VerityTrail",
-  description: "A place for the VerityTrail experience.",
+  description: "Evidence-first comparison for source documents and uploaded materials.",
 };
 
 export default function RootLayout({
@@ -13,7 +14,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body><WorkspaceProvider>{children}</WorkspaceProvider></body>
     </html>
   );
 }
