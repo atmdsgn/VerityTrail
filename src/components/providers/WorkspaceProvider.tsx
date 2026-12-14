@@ -10,6 +10,7 @@ import {
 } from "react";
 import {
   buildSnapshot,
+  createComparisonFixtures,
   createDemoWorkspace,
   createId,
   type Collection,
@@ -49,7 +50,15 @@ function readStoredData() {
   if (typeof window === "undefined") return createDemoWorkspace();
   try {
     const value = window.localStorage.getItem(STORAGE_KEY);
-    return value ? (JSON.parse(value) as WorkspaceData) : createDemoWorkspace();
+    if (!value) return createDemoWorkspace();
+    const stored = JSON.parse(value) as Partial<WorkspaceData>;
+    const demo = createDemoWorkspace();
+    return {
+      ...demo,
+      ...stored,
+      changes: stored.changes ?? demo.changes,
+      alerts: stored.alerts ?? demo.alerts,
+    };
   } catch {
     return createDemoWorkspace();
   }
@@ -142,7 +151,13 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       errors: [],
       isDemo: false,
     };
-    setData((current) => ({ ...current, runs: [run, ...current.runs] }));
+    const fixtures = createComparisonFixtures(id, input.snapshot);
+    setData((current) => ({
+      ...current,
+      runs: [run, ...current.runs],
+      changes: [...fixtures.changes, ...current.changes],
+      alerts: [...fixtures.alerts, ...current.alerts],
+    }));
     window.setTimeout(() => {
       setData((current) => ({
         ...current,

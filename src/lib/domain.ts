@@ -99,6 +99,55 @@ export type ComparisonRun = {
   isDemo: boolean;
 };
 
+export type HighlightKind = "removed" | "added" | "matched";
+
+export type HighlightRange = {
+  start: number;
+  end: number;
+  kind: HighlightKind;
+};
+
+export type ChangeType = "added" | "removed" | "changed";
+export type Priority = "high" | "normal";
+export type ConfidenceBand = "strong" | "likely" | "uncertain";
+export type ReviewState = "unreviewed" | "confirmed_impact" | "dismissed" | "needs_information";
+export type AiStatus = "ok" | "unavailable" | "disabled" | "not_run";
+
+export type ComparisonChange = {
+  id: string;
+  runId: string;
+  category: string;
+  categoryLabel: string;
+  type: ChangeType;
+  flags: string[];
+  oldText: string;
+  newText: string;
+  oldPage: number;
+  newPage: number;
+  oldHighlights: HighlightRange[];
+  newHighlights: HighlightRange[];
+  priority: Priority;
+  candidateCount: number;
+};
+
+export type ComparisonAlert = {
+  id: string;
+  runId: string;
+  changeId: string;
+  materialVersionId: string;
+  materialTitle: string;
+  materialOwner: string;
+  passage: string;
+  passagePage: number;
+  passageHighlights: HighlightRange[];
+  confidenceBand: ConfidenceBand;
+  score: number;
+  reasons: string[];
+  reviewState: ReviewState;
+  aiStatus: AiStatus;
+  aiSummary?: string;
+};
+
 export type WorkspaceData = {
   workspace: Workspace;
   currentUser: { id: string; name: string; email: string; role: Role };
@@ -107,6 +156,8 @@ export type WorkspaceData = {
   materials: Material[];
   versions: DocumentVersion[];
   runs: ComparisonRun[];
+  changes: ComparisonChange[];
+  alerts: ComparisonAlert[];
 };
 
 export type PreflightBlocker = {
@@ -145,6 +196,11 @@ export const DEMO_IDS = {
   runComplete: "run-demo-complete",
   runPartial: "run-demo-partial",
   runFailed: "run-demo-failed",
+  changeDeadline: "change-demo-deadline",
+  changeAccreditation: "change-demo-accreditation",
+  alertDeadlineFlyer: "alert-demo-deadline-flyer",
+  alertDeadlineHandbook: "alert-demo-deadline-handbook",
+  alertAccreditationHandbook: "alert-demo-accreditation-handbook",
 } as const;
 
 export function createId(prefix: string) {
@@ -359,6 +415,9 @@ export function createDemoWorkspace(): WorkspaceData {
     },
   ];
 
+  const completeFixtures = createComparisonFixtures(DEMO_IDS.runComplete, snapshot);
+  const partialFixtures = createComparisonFixtures(DEMO_IDS.runPartial, snapshot);
+
   return {
     workspace,
     currentUser: {
@@ -372,7 +431,118 @@ export function createDemoWorkspace(): WorkspaceData {
     materials,
     versions,
     runs,
+    changes: [...completeFixtures.changes, ...partialFixtures.changes],
+    alerts: [...completeFixtures.alerts, ...partialFixtures.alerts],
   };
+}
+
+export function createComparisonFixtures(
+  runId: string,
+  snapshot: CollectionSnapshotItem[],
+) {
+  const flyer = snapshot.find((item) => item.materialId === DEMO_IDS.materialOne);
+  const handbook = snapshot.find((item) => item.materialId === DEMO_IDS.materialTwo);
+  const flyerVersionId = flyer?.materialVersionId ?? DEMO_IDS.materialVersionOne;
+  const handbookVersionId = handbook?.materialVersionId ?? DEMO_IDS.materialVersionTwo;
+  const deadlineChangeId = runId === DEMO_IDS.runComplete || runId === DEMO_IDS.runPartial
+    ? `${DEMO_IDS.changeDeadline}-${runId}`
+    : createId("change");
+  const accreditationChangeId = runId === DEMO_IDS.runComplete || runId === DEMO_IDS.runPartial
+    ? `${DEMO_IDS.changeAccreditation}-${runId}`
+    : createId("change");
+
+  const deadlineOld = "Register to vote before 31 December 2026 at any registration centre.";
+  const deadlineNew = "Register to vote before 15 January 2027 at any registration centre.";
+  const accreditationOld = "At the polling unit, present your PVC for accreditation before you vote.";
+  const accreditationNew = "At the polling unit, present your PVC for accreditation before voting begins.";
+  const changes: ComparisonChange[] = [
+    {
+      id: deadlineChangeId,
+      runId,
+      category: "deadlines_timelines",
+      categoryLabel: "Deadlines & timelines",
+      type: "changed",
+      flags: ["date_change", "deadline"],
+      oldText: deadlineOld,
+      newText: deadlineNew,
+      oldPage: 1,
+      newPage: 1,
+      oldHighlights: [{ start: 25, end: 43, kind: "removed" }],
+      newHighlights: [{ start: 25, end: 42, kind: "added" }],
+      priority: "high",
+      candidateCount: 2,
+    },
+    {
+      id: accreditationChangeId,
+      runId,
+      category: "eligibility_procedure",
+      categoryLabel: "Eligibility & procedure",
+      type: "changed",
+      flags: ["procedure_change"],
+      oldText: accreditationOld,
+      newText: accreditationNew,
+      oldPage: 2,
+      newPage: 2,
+      oldHighlights: [{ start: 62, end: 76, kind: "removed" }],
+      newHighlights: [{ start: 62, end: 77, kind: "added" }],
+      priority: "normal",
+      candidateCount: 1,
+    },
+  ];
+
+  const alerts: ComparisonAlert[] = [
+    {
+      id: runId === DEMO_IDS.runComplete ? DEMO_IDS.alertDeadlineFlyer : createId("alert"),
+      runId,
+      changeId: deadlineChangeId,
+      materialVersionId: flyerVersionId,
+      materialTitle: "DEMO Register Now flyer",
+      materialOwner: "Demo Civic Group",
+      passage: deadlineOld,
+      passagePage: 1,
+      passageHighlights: [{ start: 25, end: 43, kind: "matched" }],
+      confidenceBand: "strong",
+      score: 0.92,
+      reasons: ["The passage contains the changed deadline.", "Material is in the selected collection."],
+      reviewState: "unreviewed",
+      aiStatus: "ok",
+      aiSummary: "The flyer repeats the earlier registration deadline and may need review.",
+    },
+    {
+      id: runId === DEMO_IDS.runComplete ? DEMO_IDS.alertDeadlineHandbook : createId("alert"),
+      runId,
+      changeId: deadlineChangeId,
+      materialVersionId: handbookVersionId,
+      materialTitle: "DEMO Voter Handbook (excerpt)",
+      materialOwner: "Demo Media House",
+      passage: "After registration, collect your PVC within 30 days of notification.",
+      passagePage: 1,
+      passageHighlights: [],
+      confidenceBand: "likely",
+      score: 0.78,
+      reasons: ["The material is adjacent to the affected registration guidance."],
+      reviewState: "unreviewed",
+      aiStatus: "unavailable",
+    },
+    {
+      id: runId === DEMO_IDS.runComplete ? DEMO_IDS.alertAccreditationHandbook : createId("alert"),
+      runId,
+      changeId: accreditationChangeId,
+      materialVersionId: handbookVersionId,
+      materialTitle: "DEMO Voter Handbook (excerpt)",
+      materialOwner: "Demo Media House",
+      passage: accreditationOld,
+      passagePage: 2,
+      passageHighlights: [{ start: 62, end: 76, kind: "matched" }],
+      confidenceBand: "uncertain",
+      score: 0.54,
+      reasons: ["The passage shares the accreditation procedure wording.", "Ranking aid only; human review is required."],
+      reviewState: "unreviewed",
+      aiStatus: "disabled",
+    },
+  ];
+
+  return { changes, alerts };
 }
 
 export function buildSnapshot(
