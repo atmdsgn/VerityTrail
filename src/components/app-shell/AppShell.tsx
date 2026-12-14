@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Icon } from "@/components/ui/Icon";
+import { useWorkspace } from "@/components/providers/WorkspaceProvider";
 
 const NAV_ITEMS: ReadonlyArray<{ href: string; label: string; badge?: number }> = [
   { href: "/", label: "Overview" },
@@ -17,6 +18,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const { resetDemo } = useWorkspace();
   const isActive = (href: string) => href === "/" ? pathname === "/" : pathname.startsWith(href);
 
   return (
@@ -42,7 +44,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <button aria-expanded={userMenuOpen} aria-haspopup="menu" className="user-trigger" onClick={() => setUserMenuOpen((open) => !open)} type="button">
                 <span className="user-avatar">AO</span><span className="user-trigger-copy"><strong>Ada Okafor</strong><span>Curator</span></span><Icon name="chevron-down" size={16} />
               </button>
-              {userMenuOpen ? <div className="user-menu" role="menu"><div className="user-menu-details"><strong>Ada Okafor</strong><span>ada@demo.veritytrail.test</span></div><div className="user-menu-divider" /><button role="menuitem" type="button">Account settings</button><button role="menuitem" type="button">Sign out</button></div> : null}
+              {userMenuOpen ? <div className="user-menu" role="menu"><div className="user-menu-details"><strong>Ada Okafor</strong><span>ada@demo.veritytrail.test</span></div><div className="user-menu-divider" /><button role="menuitem" type="button">Account settings</button><button role="menuitem" onClick={() => { resetDemo(); setUserMenuOpen(false); }} type="button">Reset demo data</button><Link className="user-menu-action" href="/login" role="menuitem" onClick={() => setUserMenuOpen(false)}>Sign out</Link></div> : null}
             </div>
           </div>
         </div>
