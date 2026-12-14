@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "VerityTrail",
-  description: "A place for the VerityTrail experience.",
+  description: "Evidence-first comparison for source documents and uploaded materials.",
 };
 
 export default function RootLayout({
